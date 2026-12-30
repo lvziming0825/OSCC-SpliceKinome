@@ -1,0 +1,16 @@
+# Core Intellectual Asset Protection — Never commit raw/processed tables or manuscript drafts
+*.csv
+*.tsv
+*.xlsx
+*.xls
+*.parquet
+*.docx
+*.pdf
+data/
+results/
+checkpoints/
+manuscript/
+Genome_Medicine_Submission/
+__pycache__/
+.venv/
+.env
