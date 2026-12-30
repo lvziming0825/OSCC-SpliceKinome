@@ -1,0 +1,339 @@
+# ==============================================================================
+# OSCC-Rewire-Lab | 融合旗舰主配置文件 (Master Configuration - ID-1 + ID-2 Fusion)
+# 课题名称：口腔鳞状细胞癌（OSCC）侵袭前沿（p-EMT / T4a 颌骨与深部侵犯 / PNI）
+#          顺式剪接重塑—孤儿丝/苏氨酸激酶三维远端停靠开关与 CellGemma 虚拟靶向逆转
+# ==============================================================================
+
+project_meta:
+  project_id: "oscc_invasive_front_rewire"
+  project_name_zh: "口腔鳞癌侵袭前沿（p-EMT + T4a 颌骨/深部侵犯 + 嗜神经侵袭 PNI）剪接-孤儿磷酸化三维重编程与虚拟药物逆转"
+  project_name_en: "Cis-Splicing and Orphan Ser/Thr Kinome Distal-Docking Rewiring at the Osteolytic and Neurotropic Invasive Front of Oral Squamous Cell Carcinoma"
+  target_journals:
+    primary:
+      - "Clinical Cancer Research"
+      - "Genome Medicine"
+      - "eBioMedicine"
+    compatible_high_if:
+      - "Nature Communications"
+      - "Journal of Experimental & Clinical Cancer Research"
+      - "NPJ Precision Oncology"
+  study_design_mode: "100_percent_dry_lab_multi_cohort_zero_leakage_validation"
+  reference_species: "Homo sapiens"
+  ncbi_taxonomy_id: 9606
+  reference_genome: "GRCh38"
+  transcript_anchor_policy: "MANE_Select_with_UniProt_Canonical_1_indexed_parity_check"
+
+  compute_and_billing_guardrails:
+    strict_zero_paid_cloud: true
+    forbid_paid_gcp_batch_or_paid_third_party_apis: true
+    local_workstation_policy: "lightweight_api_qc_and_vector_plotting_only"
+    forbid_long_local_gpu_occupation: true
+    heavy_gpu_offload_target: "colab_bridge_via_google_drive_to_user_colab_plus_A100_or_G4"
+
+  paths:
+    raw_dir: "data/raw"
+    cp1_output_dir: "data/processed/cp1_inventory"
+    results_dir: "results"
+    colab_bridge_dir: "colab_bridge"
+    figures_dir: "figures"
+    manuscript_dir: "manuscript"
+    checkpoints:
+      cp1: "checkpoints/CP1_纯口腔多组学队列与质谱家底简报.md"
+      cp2: "checkpoints/CP2_剪接重塑与孤儿磷酸化主控激酶命中简报.md"
+      cp3: "checkpoints/CP3_跨尺度闭环验证与转化选刊简报.md"
+      cp4: "checkpoints/CP4_顶刊七幕故事线与图表宪章.md"
+
+# ------------------------------------------------------------------------------
+# 1. 解剖学与病毒学纯净度硬过滤契约 (Anatomical & HPV Purity Firewall)
+#    【防拒稿核心铁律】传统 HNSCC 生信论文常将口咽/扁桃体/舌根（富含 HPV+ 淋巴上皮癌）与
+#    喉/下咽癌混入“口腔癌”，导致严重生物学异质性。本课题强制剥离一切非口腔解剖亚部位及 HPV+ 病例！
+# ------------------------------------------------------------------------------
+anatomical_and_viral_purity_contract:
+  pure_oral_cavity_whitelist:
+    icdo3_topography_prefixes:
+      - "C00"     # Lip (mucosal lip; exclude external skin C44)
+      - "C02.0"   # Dorsal surface of tongue (anterior 2/3)
+      - "C02.1"   # Border of tongue
+      - "C02.2"   # Ventral surface of tongue
+      - "C02.3"   # Anterior two-thirds of tongue, part unspecified
+      - "C02.8"   # Overlapping lesion of tongue (oral)
+      - "C02.9"   # Tongue, NOS (ONLY retained when not annotated as Base of tongue / Oropharynx)
+      - "C03"     # Gum / Gingiva (Upper gum C03.0, Lower gum C03.1, Gum NOS C03.9) -> T4a 颌骨侵犯最高发亚部位！
+      - "C04"     # Floor of mouth (C04.0-C04.9) -> 下颌骨舌侧皮质与舌神经侵犯核心区！
+      - "C05.0"   # Hard palate (STRICTLY C05.0 only; exclude C05.1 Soft palate & C05.2 Uvula!)
+      - "C06.0"   # Cheek mucosa / Buccal mucosa -> 龈颊癌复合体 (Gingivobuccal OSCC)
+      - "C06.1"   # Vestibule of mouth
+      - "C06.2"   # Retromolar area / Retromolar trigone -> 下颌升支前缘骨皮质与下牙槽神经侵犯高危区！
+      - "C06.8"   # Overlapping lesion of other and unspecified parts of mouth
+      - "C06.9"   # Mouth, NOS / Oral Cavity, NOS
+    site_name_keywords_allow:
+      - "oral tongue"
+      - "anterior 2/3 of tongue"
+      - "tongue, nos"
+      - "alveolar ridge"
+      - "gum"
+      - "gingiva"
+      - "floor of mouth"
+      - "buccal mucosa"
+      - "cheek mucosa"
+      - "hard palate"
+      - "lip"
+      - "oral cavity"
+      - "retromolar"
+      - "vestibule of mouth"
+
+  non_oral_hnscc_blacklist:
+    icdo3_topography_prefixes:
+      - "C01"     # Base of tongue (C01.9) -> 解剖学属口咽部，富含舌扁桃体与 HPV+ 肿瘤，100% 剔除！
+      - "C05.1"   # Soft palate -> 属口咽解剖范畴，剔除
+      - "C05.2"   # Uvula -> 属口咽解剖范畴，剔除
+      - "C05.8"   # Overlapping palate NOS (unless verified hard palate)
+      - "C05.9"   # Palate, NOS (ambiguous soft vs hard palate -> conservative exclusion or flag)
+      - "C07"     # Parotid gland (salivary)
+      - "C08"     # Other major salivary glands
+      - "C09"     # Tonsil (C09.0-C09.9) -> 100% 剔除
+      - "C10"     # Oropharynx (C10.0-C10.9) -> 100% 剔除
+      - "C11"     # Nasopharynx -> 100% 剔除
+      - "C12"     # Pyriform sinus -> 100% 剔除
+      - "C13"     # Hypopharynx -> 100% 剔除
+      - "C14"     # Pharynx NOS / Waldeyer ring -> 100% 剔除
+      - "C30"     # Nasal cavity / middle ear
+      - "C31"     # Accessory sinuses
+      - "C32"     # Larynx (C32.0-C32.9) -> 100% 剔除
+    site_name_keywords_exclude:
+      - "base of tongue"
+      - "tonsil"
+      - "oropharynx"
+      - "hypopharynx"
+      - "larynx"
+      - "laryngeal"
+      - "supraglottis"
+      - "glottis"
+      - "subglottis"
+      - "pyriform"
+      - "nasopharynx"
+      - "soft palate"
+      - "uvula"
+      - "pharynx"
+
+  hpv_exclusion_policy:
+    target_viral_status: "HPV_Negative_or_Uninfected_Oral_Cavity"
+    exclude_confirmed_hpv_positive: true
+    log_all_excluded_cases_in_cp1: true
+
+  high_risk_bone_invasion_subsites:
+    description_zh: "解剖上紧贴牙槽突与下颌骨/上颌骨骨皮质的骨侵犯高发解剖亚组（用于 ID-1 颌骨溶骨轴亚组富集对账）"
+    sites:
+      - "Gum / Gingiva (C03)"
+      - "Alveolar Ridge"
+      - "Floor of Mouth (C04)"
+      - "Buccal Mucosa / Retromolar Trigone (C06.0-C06.2)"
+      - "Hard Palate (C05.0)"
+
+# ------------------------------------------------------------------------------
+# 2. 跨洲际零数据泄露队列架构 (TRIPOD+AI Discovery vs Blind Validation Firewall)
+# ------------------------------------------------------------------------------
+cohort_blinding_architecture:
+  discovery_and_locking_cohort:
+    cohort_id: "CGU_OSCC_Taiwan"
+    population: "East Asian (Chang Gung University / Chang Gung Memorial Hospital, Taiwan)"
+    repository: "NCI Proteomic Data Commons (ICPC)"
+    pdc_study_ids:
+      proteome: "PDC000519"
+      global_phosphoproteome: "PDC000520"
+      multi_phosphoproteome: "PDC000521"
+    paired_genomics_transcriptomics: "Matched WES + RNA-seq + Clinical T-stage/PNI/Survival"
+    role: "Discovery of invasive-front orphan pSer/pThr switches, APOBEC/splicing coupling, and parameter freezing (NO touching CPTAC/TCGA during feature selection or weight fitting)"
+
+  blind_external_validation_cohorts:
+    - cohort_id: "CPTAC_OSCC_PureOral"
+      population: "Western / North American Multi-Center (CPTAC-HNSCC anatomically purified to pure HPV- OSCC)"
+      repository: "NCI Proteomic Data Commons & cBioPortal"
+      pdc_study_ids:
+        proteome: "PDC000221"
+        phosphoproteome: "PDC000222"
+      role: "Single-pass blind external validation of orphan pSer/pThr abundance, Master Hub Kinase co-activation, and T4a/invasive phenotype association"
+
+    - cohort_id: "TCGA_OSCC_PureOral"
+      population: "Multi-Institutional Western Cohort (GDC TCGA-HNSC anatomically purified to pure HPV- OSCC)"
+      repository: "NCI Genomic Data Commons (GDC)"
+      project_id: "TCGA-HNSC"
+      role: "Single-pass blind external validation of cis-splicing PSI / somatic regulatory burden, AJCC T4a bone/deep invasion, Perineural Invasion (PNI), and Overall/Disease-Free Survival"
+
+    - cohort_id: "Visium_OSCC_LeadingEdge"
+      population: "Human HPV-negative OSCC Spatial Architecture (Arora et al., Nature Communications 2023)"
+      repository: "NCBI GEO"
+      accession_id: "GSE208253"
+      role: "In-situ spatial co-localization blind validation comparing Leading Edge (invasive front) vs Tumor Core & adjacent osteolytic/neurotropic stroma"
+
+# ------------------------------------------------------------------------------
+# 3. 单细胞与空间转录组模态隔离契约 (Single-Cell Modality Firewall for AG2 vs Splicing)
+# ------------------------------------------------------------------------------
+single_cell_and_spatial_cohorts:
+  ag2_raw_umi_10x_cohorts:
+    guardrail_rule: "ONLY raw non-negative integer UMI count matrices (10x Genomics) <= 256 human cells per state may be passed to AlphaGenome 2 encode_cells. NEVER pass log1p/CPM/TPM or rounded floats!"
+    cohorts:
+      - accession: "GSE215403"
+        platform: "10x Genomics 3' scRNA-seq"
+        focus_zh: "龈颊口腔鳞癌（Gingivobuccal OSCC，颌骨侵犯最高发亚型）原发灶与微环境原始整数 UMI 图谱"
+        primary_use: "AlphaGenome 2 encode_cells primary conditioning (Leading-edge p-EMT, mCAF, Osteoclast/Macrophage)"
+      - accession: "GSE164690"
+        platform: "10x Genomics scRNA-seq"
+        focus_zh: "大规模头颈/口腔鳞癌（>13万单细胞，区分 HPV- 纯口腔亚群）上皮与间质微环境原始 UMI 图谱"
+        primary_use: "AlphaGenome 2 encode_cells secondary conditioning & CellGemma E4B baseline state pool"
+      - accession: "GSE181919"
+        platform: "10x Genomics scRNA-seq"
+        focus_zh: "正常黏膜 -> 口腔白斑 -> 原发 OSCC -> 淋巴结转移（37 例演进纵向单细胞队列）"
+        primary_use: "Malignant progression trajectory & Kinase-Substrate single-cell co-expression gate"
+      - accession: "GSE234933"
+        platform: "10x Genomics scRNA-seq"
+        focus_zh: "52 例人类 OSCC 大样本单细胞图谱（覆盖侵袭与微环境重塑亚群）"
+        primary_use: "Large-cohort single-cell co-expression & CellGemma perturbation target state validation"
+
+  full_length_splice_validation_cohorts:
+    guardrail_rule: "Smart-seq2 / TPM datasets MUST NEVER be passed to AlphaGenome 2 encode_cells; strictly reserved for full-length exon-exon splice junction & isoform validation!"
+    cohorts:
+      - accession: "GSE103322"
+        platform: "Smart-seq2 Full-Length scRNA-seq"
+        focus_zh: "Puram et al. (Cell 2017) 口腔鳞癌经典全长单细胞图谱（首次定义侵袭前沿 p-EMT 亚群）"
+        primary_use: "Empirical single-cell splice-junction / exon inclusion reconciliation & gold-standard p-EMT state scoring"
+
+  spatial_transcriptomics_cohorts:
+    cohorts:
+      - accession: "GSE208253"
+        platform: "10x Genomics Visium Spatial Transcriptomics"
+        focus_zh: "Arora et al. (Nat Commun 2023) HPV 阴性纯口腔鳞癌空间转录组（精细标注 Leading Edge 侵袭前沿 vs Tumor Core 肿瘤核心）"
+        primary_use: "Spatial co-localization of Master Ser/Thr Kinase + Spliced Orphan Substrate + Osteolytic/PNI Niche at the invasive front"
+
+# ------------------------------------------------------------------------------
+# 4. 融合版四大病理生理种子基因锚定面板 (Seed Anchoring Panel - 48 HGNC Genes)
+#    【重要说明】本面板用于 Stage 1A 跨尺度坐标锚定与生物学先验对账；Stage 2 对 PDC000520/521
+#    临床质谱孤儿 pSer/pThr 位点的挖掘保持【全磷酸化蛋白质组无偏扫描（Unbiased Proteome-Wide）】！
+# ------------------------------------------------------------------------------
+seed_gene_panel:
+  axis1_leading_edge_pemt_and_spliced_cytoskeleton:
+    label_zh: "侵袭前沿部分上皮间质转化 (p-EMT) 与可变剪接细胞骨架迁移轴"
+    clinical_rationale_zh: "驱动 OSCC 最外层细胞呈集体侵袭束带突破基底膜，且富含经典外显子剪接与无序区磷酸化开关（如 CD44, ENAH, CTTN, ITGB1）"
+    genes:
+      - "PDPN"       # Podoplanin，OSCC 侵袭前沿集体迁移与不良预后头号标志物
+      - "LAMC2"      # 层粘连蛋白 γ2 链，Puram/Arora 定义的 OSCC 侵袭最前线核心 p-EMT 效应蛋白
+      - "LAMB3"      # 层粘连蛋白 β3 链，基底膜重塑与前沿锚定迁移核心亚基
+      - "ITGA5"      # 整合素 α5，纤连蛋白受体，介导前沿肿瘤-基质力传导
+      - "ITGB1"      # 整合素 β1，侵袭前沿力敏粘附核心受体（受外显子剪接与胞内磷酸化精密调控）
+      - "TGFBI"      # TGF-β 诱导细胞外基质蛋白，p-EMT 状态标志性分泌因子
+      - "SERPINE1"   # PAI-1，侵袭前沿蛋白水解稳态与迁移核心效应分子
+      - "SNAI2"      # SLUG，OSCC 维持部分而非完全 EMT（保留上皮连接集体侵袭）的核心转录因子
+      - "CD44"       # 透明质酸受体，经典 ESRP1/2 调控可变剪接开关（CD44v -> CD44s）与胞内 Ser 磷酸化迁移枢纽
+      - "ENAH"       # MENA（Enabled Homolog），经典外显子 11a / INV 剪接切换与无序环 Ser 磷酸化伪足推进器
+      - "CTTN"       # Cortactin，侵袭伪足（Invadopodia）破骨/破基质核心支架（受外显子 11 剪接与 Ser405/418 磷酸化双控）
+      - "CDH3"       # P-Cadherin，侵袭前沿集体细胞迁移黏附连接核心分子
+
+  axis2_mandibular_cortical_bone_invasion_osteolysis:
+    label_zh: "下颌骨/牙槽骨皮质侵犯与肿瘤-CAF-破骨溶骨微环境轴 (ID-1 核心，承接 PI 骨重塑积淀)"
+    clinical_rationale_zh: "龈颊癌/口底癌紧贴下颌骨皮质时，前沿 p-EMT 细胞与 mCAF 释放破骨信号激活 RANKL/MMP 溶骨级联，导致 AJCC T4a 骨髓腔破坏"
+    genes:
+      - "PTHLH"      # PTHrP（甲状旁腺激素相关蛋白），OSCC 诱导成骨/基质细胞爆发表达 RANKL 的头号肿瘤源溶骨因子
+      - "TNFSF11"    # RANKL，下颌骨皮质破骨细胞分化与噬骨吸收终末必需配体
+      - "TNFRSF11B"  # OPG（骨保护素），RANKL 天然诱饵受体，RANKL/OPG 比值直接决定骨皮质吸收速率
+      - "MMP1"       # 间质胶原酶1，降解牙龈固有层与骨基质 I 型胶原网
+      - "MMP9"       # 明胶酶B，侵袭前沿基底膜与骨前基质降解蛋白酶
+      - "MMP13"      # 胶原酶3，骨-肿瘤交界区骨胶原崩解关键效应酶
+      - "MMP14"      # MT1-MMP（膜型基质金属蛋白酶），定位在侵袭伪足尖端直接切割骨胶原与激活下游 MMP
+      - "IL6"        # 白介素6，肿瘤-骨微环境正反馈促破骨核心细胞因子
+      - "CXCL8"      # IL-8，直接招募并促进破骨前体细胞分化与骨痛敏化
+      - "SPP1"       # Osteopontin（骨桥蛋白），介导破骨细胞锚定骨矿化表面及肿瘤-巨噬细胞互作（含丰富 pSer/pThr 簇）
+      - "RUNX2"      # 骨重塑与肿瘤异位溶骨模拟（Osteomimicry）核心受磷酸化调控转录因子
+      - "SOX9"       # 上皮可塑性与骨/软骨交界干性重编程受磷酸化调控转录因子
+
+  axis3_perineural_invasion_neurotropic_crosstalk:
+    label_zh: "嗜神经侵袭 (PNI) 与雪旺细胞-轴突趋化互作轴 (ID-2 核心)"
+    clinical_rationale_zh: "驱动前沿 p-EMT 细胞沿舌神经/下牙槽神经束膜高速潜行扩散，直接造成临床颌面剧痛、切缘阳性与局部复发"
+    genes:
+      - "NGF"        # 神经生长因子，OSCC 诱导神经束出芽与 PNI 疼痛的核心神经营养因子
+      - "NTRK1"      # TrkA，NGF 高亲和力受体（注：Stage 2 严格剥离其自身 pTyr，仅考察其上下游 Ser/Thr 效应节点）
+      - "BDNF"       # 脑源性神经营养因子，促进雪旺细胞活化与肿瘤趋神经迁移
+      - "GDNF"       # 胶质细胞源性神经营养因子，下牙槽神经/舌神经 PNI 经典趋化配体
+      - "CX3CL1"     # Fractalkine，神经束内皮与雪旺细胞招募肿瘤细胞粘附趋化轴
+      - "NCAM1"      # CD56（神经细胞粘附分子1），雪旺细胞去分化诱导肿瘤沿神经束滑行的同源黏附受体（含可变剪接外显子）
+      - "L1CAM"      # L1 细胞粘附分子，侵袭前沿细胞跨基底膜攀附神经束膜的关键受体（受外显子 27 剪接与胞内 Ser 磷酸化调控！）
+      - "SEMA4D"     # Semaphorin-4D，口腔鳞癌轴突导向与微环境血管/神经重塑配体
+
+  axis4_apobec_splicing_factors_and_candidate_ser_thr_kinases:
+    label_zh: "APOBEC 诱变/剪接调控因子与侵袭前沿候选主控 Ser/Thr 激酶轴"
+    clinical_rationale_zh: "连接上游『APOBEC3A/B 突变印记 + 上皮剪接因子失衡』与下游『孤儿 pSer/pThr 三维远端停靠磷酸化开关』的可成药中枢"
+    genes:
+      - "APOBEC3A"   # 台湾长庚 PDC000519/520 队列核心发现的胞嘧啶脱氨酶（驱动 OSCC C>T/G 顺式调控与剪接区高频诱变）
+      - "APOBEC3B"   # 协同 APOBEC3A 塑造 HPV- 口腔鳞癌突变印记（东亚人群常见缺失多态性）
+      - "ESRP1"      # 上皮特异性剪接调控蛋白1，其下调或磷酸化失活直接触发 CD44/ENAH/CTTN/FGFR2 向侵袭型剪接异构体切换
+      - "ESRP2"      # 上皮特异性剪接调控蛋白2，与 ESRP1 协同守卫口腔黏膜上皮外显子剪接稳态
+      - "RBFOX2"     # 间质态/p-EMT 核心剪接因子，驱动侵袭前沿细胞骨架与粘附受体外显子跳跃
+      - "SRSF1"      # 富含丝/精氨酸剪接因子1（自身 RS 结构域受密集 Ser 磷酸化开关控制！）
+      - "MAPK1"      # ERK2（Ser/Thr 激酶），整合侵袭前沿生长因子与整合素机械信号
+      - "MAPK14"     # p38α（Ser/Thr 激酶），应激、缺氧与促溶骨炎性因子（IL6/MMP13/RANKL）转录后稳定核心激酶
+      - "PAK1"       # p21 活化激酶1（Ser/Thr 激酶），直接磷酸化 CTTN/ENAH 驱动侵袭伪足刺破基底膜与骨皮质
+      - "PAK2"       # p21 活化激酶2（Ser/Thr 激酶），细胞骨架重塑与前沿集体迁移关键效应激酶
+      - "ROCK1"      # Rho 关联卷曲螺旋激酶1（Ser/Thr 激酶），产生收缩牵引力拉动前沿肿瘤细胞束侵入致密基质/神经束隙
+      - "PRKCI"      # 非典型蛋白激酶 Cι（3q26 扩增子编码 Ser/Thr 激酶），重塑顶底极性促进集体侵袭
+      - "CSNK2A1"    # CK2α（嗜酸性 Ser/Thr 激酶），高频磷酸化 SPP1/L1CAM/剪接因子无序环酸性簇
+      - "GSK3B"      # 糖原合酶激酶 3β（Ser/Thr 激酶），调控 SNAI2/RUNX2/β-catenin 降解与稳定性开关
+      - "AKT1"       # PKBα（Ser/Thr 激酶），存活、代谢重编程与剪接因子磷酸化核心激酶
+      - "CHEK1"      # CHK1（Ser/Thr 激酶），响应 APOBEC3A 复制应激、维持高突变侵袭前沿细胞存活的可成药瓶颈激酶
+
+gene_aliases:
+  PTHLH: "PTHrP"
+  TNFSF11: "RANKL"
+  TNFRSF11B: "OPG"
+  MMP14: "MT1-MMP"
+  CXCL8: "IL-8"
+  SPP1: "OPN"
+  SNAI2: "SLUG"
+  ENAH: "MENA"
+  CDH3: "P-Cadherin"
+  NTRK1: "TrkA"
+  MAPK1: "ERK2"
+  MAPK14: "p38α"
+  CSNK2A1: "CK2α"
+  PRKCI: "PKCι"
+  CHEK1: "CHK1"
+
+# ------------------------------------------------------------------------------
+# 5. 四大核心模型技术防火墙参数 (DeepMind Late-2026 Model Stack Guardrails)
+# ------------------------------------------------------------------------------
+model_stack_guardrails:
+  stage1_alphagenome2:
+    sdk_module: "alphagenome.models.v2"
+    min_sdk_version: "2.1.0"
+    sequence_length_bp: 1048576          # 精确 2^20 (SEQUENCE_LENGTH_1MB)
+    max_encode_cells_per_call: 256       # 硬上限 <= 256 人类原始整数 UMI 细胞
+    require_raw_integer_umi: true
+    splicing_direction_rule: "signed_ALT_minus_REF_on_predict_variant_splice_junctions_and_splice_site_usage"
+    atlas_avi_18_modality_deconfounding: true
+
+  stage2_alphafold_kinome:
+    active_human_ser_thr_kinases: 372
+    strict_exclude_ptyr: true            # 100% 剔除酪氨酸磷酸化位点 (pTyr)
+    min_confidence_tier_retain: "low"    # 硬性剔除第 5 级 "very low" (弃权级) 位点
+    priority_confidence_tiers: ["very high", "high", "medium"]
+    exclude_extracellular_lumenal_false_positives: true
+    require_string_or_scrna_coexpression_gate: true
+
+  stage3_structure_and_md:
+    dual_engines: ["AlphaFold_3_Server_JSON_v2", "Colab_A100_Boltz2"]
+    complex_states: ["WT_Canonical", "Tumor_Splice_or_Mutant", "Phospho_Null_ST_to_A_Control"]
+    cofactors: ["Mg2+", "ATP_or_ADP"]
+    ptm_ccd_codes: {"pSer": "SEP", "pThr": "TPO"}
+    distal_docking_min_distance_angstrom: 15.0
+    openmm_md_protocol:
+      forcefield: "CHARMM36m_explicit_TIP3P"
+      temperature_celsius: 37.0
+      ionic_strength_molar_nacl: 0.15
+      execution_venue: "colab_bridge_A100_or_G4"
+
+  stage4_cellgemma_and_blind_validation:
+    model_id: "google/cellgemma-e4b"
+    architecture: "Two_Stage_Residual_Perturbation_Token_Rank_to_ExpressionDecoder_MLP"
+    execution_venue: "colab_bridge_A100_or_G4"
+    virtual_screens:
+      - "CRISPR_KO_Master_Hub_SerThr_Kinases_in_LeadingEdge_pEMT"
+      - "Small_Molecule_and_Dual_Combination_Reversal_of_pEMT_and_Osteolytic_Signature"
+    ligand_cofolding_validation: "Colab_Boltz2_Pocket_Affinity_with_Pharmacological_Decoy_Controls"
